@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>AI Smart Quiz | SmartLife Hub</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f3f6fc;
+            color: #202b45;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+        }
+
+        .header {
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            color: #2447a5;
+            margin-bottom: 8px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.06);
+        }
+
+        h2 {
+            margin-bottom: 18px;
+            font-size: 21px;
+        }
+
+        label {
+            display: block;
+            margin: 14px 0 7px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd5e5;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        .btn {
+            background: #2855c5;
+            color: white;
+            border: none;
+            padding: 13px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 18px;
+            font-size: 15px;
+        }
+
+        .btn:hover {
+            background: #183d9b;
+        }
+
+        .secondary {
+            background: #475569;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .timer {
+            color: #d52e2e;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .question {
+            padding: 20px;
+            border: 1px solid #e1e7f0;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+
+        .option {
+            display: block;
+            padding: 12px;
+            border: 1px solid #dce3ef;
+            border-radius: 8px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        .option input {
+            width: auto;
+            margin-right: 10px;
+        }
+
+        .message {
+            margin-top: 15px;
+            color: #2855c5;
+        }
+
+        .warning {
+            color: #c0392b;
+            margin-top: 12px;
+        }
+        .top-alert {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 600px;
+            padding: 15px 20px;
+            background: #dc2626;
+            color: white;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            z-index: 9999;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="container">
+    <div id="topAlert" class="top-alert" role="alert"></div>
+
+    <div class="header">
+        <h1>AI Smart Quiz</h1>
+        <p>Create quizzes from any topic or your study PDFs.</p>
+    </div>
+
+    <div id="setupSection">
+
+        <div class="card">
+            <h2>1. Generate Quiz from Topic</h2>
+
+            <label>Enter Topic / Concept</label>
+            <input type="text" id="topic"
+                   placeholder="Example: Python Loops, Integration, AI">
+
+            <label>Difficulty</label>
+            <select id="difficulty">
+                <option value="easy">Easy</option>
+                <option value="medium" selected>Medium</option>
+                <option value="hard">Hard</option>
+            </select>
+
+            <label>Number of Questions</label>
+            <select id="questionCount">
+                <option value="5">5 Questions</option>
+                <option value="10">10 Questions</option>
+                <option value="15">15 Questions</option>
+                <option value="20">20 Questions</option>
+            </select>
+
+            <label>Quiz Duration</label>
+            <select id="duration">
+                <option value="5">5 Minutes</option>
+                <option value="10">10 Minutes</option>
+                <option value="15" selected>15 Minutes</option>
+                <option value="30">30 Minutes</option>
+                <option value="60">60 Minutes</option>
+            </select>
+
+            <button class="btn" onclick="generateTopicQuiz()">
+                Generate AI Quiz
+            </button>
+        </div>
+
+        <div class="card">
+            <h2>2. Generate Quiz from PDF</h2>
+
+            <label>Upload Study PDF</label>
+            <input type="file" id="pdfFile" accept=".pdf,application/pdf">
+            <p class="message">
+                Maximum PDF size: 50 MB.
+                Supported format: Text-based PDF only.
+                Scanned or image-only PDFs are not supported yet.
+            </p>
+
+            <label>Number of Questions</label>
+            <input
+                type="number"
+                id="pdfQuestionCount"
+                min="1"
+                max="20"
+                value="5"
+                required
+            >
+            <p class="message">Choose between 1 and 20 questions.</p>
+            <label>Page Selection</label>
+            <select id="pageMode">
+                <option value="all">Complete PDF</option>
+                <option value="range">Selected Page Range</option>
+            </select>
+
+            <div id="pageRange" class="hidden">
+                <label>Starting Page</label>
+                <input type="number" id="startPage" min="1" value="1">
+
+                <label>Ending Page</label>
+                <input type="number" id="endPage" min="1" value="2">
+            </div>
+
+            <button class="btn" onclick="generatePDFQuiz()">
+                Generate Quiz from PDF
+            </button>
+
+            <p class="message" id="pdfMessage"></p>
+        </div>
+
+    </div>
+
+    <div id="quizSection" class="card hidden">
+        <div id="warningMessage" style="
+            display: none;
+            background: #ffe0e0;
+            color: #b00020;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-weight: bold;
+        "></div>
+
+        <div class="topbar">
+            <h2 id="quizTitle">Your Quiz</h2>
+            <div class="timer" id="timer">15:00</div>
+        </div>
+
+        <p id="questionProgress"></p>
+
+        <div id="questionsContainer"></div>
+
+        <button class="btn" onclick="submitQuiz(false)">
+            Submit Quiz
+        </button>
+
+        <p class="warning" id="warningMessage"></p>
+
+    </div>
+
+    <div id="resultSection" class="card hidden">
+        <h2>Quiz Result</h2>
+        <h1 id="score"></h1>
+        <p id="resultMessage"></p>
+        <button class="btn" onclick="location.reload()">
+            Create Another Quiz
+        </button>
+    </div>
+
+</div>
+
+<script>
+    let questions = [];
+
+    const savedQuestions = {{ questions | tojson | safe if questions is defined else 'null' }};
+    const savedDuration = {{ quiz.duration_minutes | tojson if quiz is defined else '15' }};
+    const currentQuizId = {{ quiz.id | tojson if quiz is defined else 'null' }};
+     window.addEventListener("DOMContentLoaded", function () {
+        if (savedQuestions && savedQuestions.length > 0) {
+            startQuiz(savedQuestions, savedDuration);
+       }
+    });
+    let timeLeft = 0;
+    let timerInterval = null;
+    let quizSubmitted = false;
+    let tabSwitches = 0;
+
+    const pageMode = document.getElementById("pageMode");
+
+    pageMode.addEventListener("change", function () {
+        document.getElementById("pageRange")
+            .classList.toggle("hidden", this.value !== "range");
+    });
+
+    async function generateTopicQuiz() {
+        const topic = document.getElementById("topic").value.trim();
+
+        if (!topic) {
+            alert("Please enter a topic.");
+            return;
+        }
+
+        const button = document.querySelector(
+            "#setupSection .card:first-child button"
+        );
+
+        button.disabled = true;
+        button.textContent = "Generating...";
+
+        try {
+            const response = await fetch("/generate-quiz", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCSRFToken()
+                },
+                body: JSON.stringify({
+                    topic: topic,
+                    difficulty: document.getElementById("difficulty").value,
+                    question_count: Number(
+                        document.getElementById("questionCount").value
+                    )
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Quiz generation failed.");
+            }
+
+            window.location.href = "/quiz/" + data.quiz_id;
+
+
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            button.disabled = false;
+            button.textContent = "Generate AI Quiz";
+        }
+    }
+
+
+async function generatePDFQuiz() {
+    const file = document.getElementById("pdfFile").files[0];
+    const message = document.getElementById("pdfMessage");
+
+    if (!file) {
+        message.textContent = "Please select a PDF.";
+        return;
+    }
+
+    if (file.type !== "application/pdf") {
+        message.textContent = "Only PDF files are allowed.";
+        return;
+    }
+    if (file.size > 50 * 1024 * 1024) {
+       message.textContent = "PDF size must be 50 MB or less.";
+       return;
+    }
+
+    const formData = new FormData();
+    formData.append("pdf", file);
+    formData.append("page_mode", pageMode.value);
+    formData.append(
+        "difficulty",
+        document.getElementById("difficulty").value
+    );
+    const questionCount = Number(
+       document.getElementById("pdfQuestionCount").value
+    );
+
+    if (!Number.isInteger(questionCount) || questionCount < 1 || questionCount > 20) {
+        message.textContent = "Please choose between 1 and 20 questions.";
+        return;
+    }
+
+    formData.append("question_count", questionCount);
+    formData.append(
+        "duration",
+        document.getElementById("duration").value
+    );
+
+    if (pageMode.value === "range") {
+        formData.append(
+            "start_page",
+            document.getElementById("startPage").value
+        );
+        formData.append(
+            "end_page",
+            document.getElementById("endPage").value
+        );
+    }
+
+    message.textContent = "Generating quiz from your PDF... Please wait.";
+
+    try {
+        const response = await fetch("/generate-pdf-quiz", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": getCSRFToken()
+            },
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Quiz generation failed.");
+        }
+
+        message.textContent = data.message;
+
+        window.location.href = "/quiz/" + data.quiz_id;
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+    function getCSRFToken() {
+        const token = document.querySelector(
+            'meta[name="csrf-token"]'
+        );
+        return token ? token.content : "";
+    }
+
+    function startQuiz(quizQuestions, duration) {
+        questions = quizQuestions;
+        timeLeft = duration * 60;
+        quizSubmitted = false;
+        tabSwitches = 0;
+
+        document.getElementById("setupSection").classList.add("hidden");
+        document.getElementById("quizSection").classList.remove("hidden");
+
+        renderQuestions();
+        updateTimer();
+
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            updateTimer();
+
+            if (timeLeft <= 0) {
+                submitQuiz(true);
+            }
+        }, 1000);
+    }
+
+    function updateTimer() {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+
+        document.getElementById("timer").textContent =
+            String(minutes).padStart(2, "0") + ":" +
+            String(seconds).padStart(2, "0");
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById("questionsContainer");
+        container.innerHTML = "";
+
+        questions.forEach((q, index) => {
+            const div = document.createElement("div");
+            div.className = "question";
+
+            const heading = document.createElement("h3");
+            heading.textContent = (index + 1) + ". " + q.question;
+            div.appendChild(heading);
+
+            q.options.forEach((option, optionIndex) => {
+                const label = document.createElement("label");
+                label.className = "option";
+
+                const input = document.createElement("input");
+                input.type = "radio";
+                input.name = "question_" + index;
+                input.value = option;
+
+                label.appendChild(input);
+                label.appendChild(document.createTextNode(option));
+                div.appendChild(label);
+            });
+
+            container.appendChild(div);
+        });
+
+        document.getElementById("questionProgress").textContent =
+            questions.length + " Questions";
+    }
+
+    async function submitQuiz(autoSubmit = false) {
+    if (quizSubmitted) return;
+
+    quizSubmitted = true;
+    clearInterval(timerInterval);
+
+    const answers = {};
+
+    questions.forEach((q, index) => {
+        const selected = document.querySelector(
+            'input[name="question_' + index + '"]:checked'
+        );
+
+        if (selected) {
+            answers[String(index)] = selected.value;
+        }
+    });
+
+    try {
+        const response = await fetch(`/submit-quiz/${currentQuizId}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCSRFToken()
+            },
+            body: JSON.stringify({
+                answers: answers,
+                tab_switches: tabSwitches
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Quiz submission failed.");
+        }
+
+        const resultBox = document.getElementById("resultMessage");
+resultBox.innerHTML = "";
+
+const summary = document.createElement("div");
+summary.className = "quiz-summary";
+
+summary.innerHTML = `
+    <h2>🎯 Quiz Performance</h2>
+    <div class="score-number">${data.score} / ${data.total}</div>
+    <p>Percentage: ${data.percentage}%</p>
+    <div class="cheating-status">
+        ${data.cheating_detected ? "⚠️ Cheating Detected" : "✅ No Cheating Detected"}
+    </div>
+`;
+
+resultBox.appendChild(summary);
+
+const reviewHeading = document.createElement("h2");
+reviewHeading.className = "review-heading";
+reviewHeading.textContent = "📝 Answer Review";
+
+resultBox.appendChild(reviewHeading);
+
+data.results.forEach((item, index) => {
+
+    const card = document.createElement("div");
+    card.className = "answer-card";
+
+    const question = document.createElement("h3");
+    question.textContent = `Q${index + 1}. ${item.question}`;
+
+    const yourAnswer = document.createElement("p");
+    yourAnswer.className = "your-answer";
+    yourAnswer.textContent =
+        "Your Answer: " + (item.selected_answer || "Not Answered");
+
+    const correctAnswer = document.createElement("p");
+    correctAnswer.className = "correct-answer";
+    correctAnswer.textContent =
+        "Correct Answer: " + item.correct_answer;
+
+    const status = document.createElement("div");
+    status.className = item.is_correct ? "correct-status" : "wrong-status";
+    status.textContent = item.is_correct ? "✓ Correct" : "✗ Incorrect";
+
+    const explanation = document.createElement("div");
+    explanation.className = "explanation-box";
+
+    const explanationTitle = document.createElement("strong");
+    explanationTitle.textContent = "💡 Explanation";
+
+    const explanationText = document.createElement("p");
+    explanationText.textContent = item.explanation;
+
+    explanation.appendChild(explanationTitle);
+    explanation.appendChild(explanationText);
+
+    card.appendChild(question);
+    card.appendChild(yourAnswer);
+    card.appendChild(correctAnswer);
+    card.appendChild(status);
+    card.appendChild(explanation);
+
+    resultBox.appendChild(card);
+});
+
+document.getElementById("quizSection").classList.add("hidden");
+document.getElementById("resultSection").classList.remove("hidden");
+
+        document.getElementById("quizSection").classList.add("hidden");
+        document.getElementById("resultSection").classList.remove("hidden");
+
+    } catch (error) {
+        quizSubmitted = false;
+
+        const alertBox = document.getElementById("warningMessage");
+        alertBox.textContent = error.message;
+        alertBox.style.display = "block";
+    }
+}
+// TAB SWITCH DETECTION
+
+document.addEventListener("visibilitychange", function () {
+
+    if (document.hidden && !quizSubmitted) {
+
+        tabSwitches++;
+
+        const alertBox = document.getElementById("warningMessage");
+
+        alertBox.textContent =
+            "⚠️ Warning " + tabSwitches +
+            ": Tab switching detected!";
+
+        alertBox.style.display = "block";
+
+        if (tabSwitches >= 2) {
+
+            alertBox.textContent =
+                "⚠️ Second violation! Quiz auto-submitted.";
+
+            submitQuiz();
+        }
+    }
+
+});
+</script>
+<script src="{{ url_for('static', filename='usage-tracker.js') }}"></script>
+</body>
+</html>
