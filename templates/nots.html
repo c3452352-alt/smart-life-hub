@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Notes Manager | SmartLife Hub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .notes-container {
+            max-width: 850px;
+            margin: 50px auto;
+            padding: 25px;
+        }
+
+        .notes-form {
+            display: grid;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .notes-form input,
+        .notes-form textarea {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font: inherit;
+        }
+
+        .notes-form textarea {
+            min-height: 130px;
+            resize: vertical;
+        }
+
+        .note-card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000012;
+        }
+
+        .note-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .note-actions button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .delete-button {
+            background: #ffe2e2;
+            color: #b42318;
+        }
+
+        .edit-button {
+            background: #eee8ff;
+            color: #5935a5;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="logo">💜 SmartLife Hub</div>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/study-planner">Study Planner</a>
+    </div>
+</nav>
+
+<main class="notes-container">
+    <h1>📝 Notes Manager</h1>
+    <p>Create and manage your important notes in one place.</p>
+
+    <form class="notes-form" id="notesForm">
+        <input type="text" id="noteTitle" placeholder="Enter note title" required>
+        <textarea id="noteContent" placeholder="Write your note here..." required></textarea>
+        <button type="submit" id="saveButton">Save Note</button>
+        <button type="button" id="cancelButton" hidden>Cancel Edit</button>
+    </form>
+
+    <h2>Your Notes</h2>
+    <div id="notesList">Loading notes...</div>
+</main>
+
+<script>
+    const form = document.getElementById("notesForm");
+    const titleInput = document.getElementById("noteTitle");
+    const contentInput = document.getElementById("noteContent");
+    const notesList = document.getElementById("notesList");
+    const saveButton = document.getElementById("saveButton");
+    const cancelButton = document.getElementById("cancelButton");
+
+    let editingId = null;
+
+    async function loadNotes() {
+        const response = await fetch("/api/notes");
+        const notes = await response.json();
+
+        notesList.innerHTML = "";
+
+        if (notes.length === 0) {
+            notesList.textContent = "No notes yet. Create your first note!";
+            return;
+        }
+
+        notes.forEach(note => {
+            const card = document.createElement("div");
+            card.className = "note-card";
+
+            const title = document.createElement("h3");
+            title.textContent = note.title;
+
+            const content = document.createElement("p");
+            content.textContent = note.content;
+
+            const actions = document.createElement("div");
+            actions.className = "note-actions";
+
+            const editButton = document.createElement("button");
+            editButton.textContent = "Edit";
+            editButton.className = "edit-button";
+            editButton.onclick = () => editNote(note);
+
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+            deleteButton.className = "delete-button";
+            deleteButton.onclick = () => deleteNote(note.id);
+
+            actions.append(editButton, deleteButton);
+            card.append(title, content, actions);
+            notesList.appendChild(card);
+        });
+    }
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const note = {
+            title: titleInput.value.trim(),
+            content: contentInput.value.trim()
+        };
+
+        if (!note.title || !note.content) return;
+
+        const url = editingId === null
+            ? "/api/notes"
+            : `/api/notes/${editingId}`;
+
+        const method = editingId === null ? "POST" : "PUT";
+
+        const response = await fetch(url, {
+            method: method,
+            headers: {"Content-Type": "application/json","X-CSRFToken":"{{csrf_token()}}"},
+            body: JSON.stringify(note)
+        });
+
+        if (!response.ok) {
+            alert("Could not save note. Please try again.");
+            return;
+        }
+
+        resetForm();
+        loadNotes();
+    });
+
+    function editNote(note) {
+        editingId = note.id;
+        titleInput.value = note.title;
+        contentInput.value = note.content;
+        saveButton.textContent = "Update Note";
+        cancelButton.hidden = false;
+        titleInput.focus();
+    }
+
+
+async function deleteNote(id) {
+    if (!confirm("Are you sure you want to delete this note?")) return;
+
+    try {
+        const csrfToken = document.querySelector(
+            'meta[name="csrf-token"]'
+        ).content;
+
+        const response = await fetch(`/api/notes/${id}`, {
+            method: "DELETE",
+            headers: {
+                "X-CSRFToken": csrfToken
+            }
+        });
+
+        if (response.ok) {
+            loadNotes();
+        } else {
+            const result = await response.json();
+            alert(result.error || "Could not delete note.");
+        }
+
+    } catch (error) {
+        alert("Delete failed: " + error.message);
+    }
+}
+
+
+    function resetForm() {
+        form.reset();
+        editingId = null;
+        saveButton.textContent = "Save Note";
+        cancelButton.hidden = true;
+    }
+
+    cancelButton.addEventListener("click", resetForm);
+
+    loadNotes();
+</script>
+<script src="{{ url_for('static', filename='usage-tracker.js') }}"></script>
+</body>
+</html>
