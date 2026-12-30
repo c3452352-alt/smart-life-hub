@@ -1,0 +1,11 @@
+Flask
+Flask-SQLAlchemy
+Flask-Login
+Flask-WTF
+python-dotenv
+google-genai
+Werkzeug
+pypdf
+pikepdf
+Pillow
+gunicorn
