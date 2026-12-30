@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Goal Tracker | SmartLife Hub</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .goal-container {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .goal-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .goal-form, .goal-card {
+            background: white;
+            padding: 22px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px #00000010;
+            margin-bottom: 20px;
+        }
+
+        .goal-form input {
+            width: 100%;
+            padding: 13px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 9px;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+
+        .goal-form button, .goal-actions button {
+            border: none;
+            padding: 11px 17px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px 5px 5px 0;
+        }
+
+        .add-btn {
+            background: #6c4acb;
+            color: white;
+        }
+
+        .edit-btn {
+            background: #eee8ff;
+            color: #5635a5;
+        }
+
+        .delete-btn {
+            background: #ffe5e5;
+            color: #c62828;
+        }
+
+        .progress-btn {
+            background: #e2f5e9;
+            color: #217346;
+        }
+
+        .progress-track {
+            height: 12px;
+            background: #eee;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 12px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #7653cf;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .goal-info {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .goal-message {
+            margin: 12px 0;
+            font-size: 14px;
+        }
+
+        .back-home {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 12px 20px;
+            background: #6c4acb;
+            color: white;
+            text-decoration: none;
+            border-radius: 9px;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 25px;
+            color: #777;
+        }
+
+        @media(max-width: 600px) {
+            .goal-container {
+                padding: 12px;
+                margin: 20px auto;
+            }
+
+            .goal-card, .goal-form {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="logo">💜 SmartLife Hub</div>
+
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/study-planner">Study Planner</a>
+        <a href="/notes">Notes</a>
+        <a href="/todo">To-Do</a>
+        <a href="/daily-planner">Daily Planner</a>
+    </div>
+</nav>
+
+<main class="goal-container">
+
+    <header class="goal-header">
+        <h1>🎯 Goal Tracker</h1>
+        <p>Set your goals, track your progress and celebrate your achievements.</p>
+    </header>
+
+    <section class="goal-form">
+
+        <h2 id="formHeading">➕ Add New Goal</h2>
+
+        <form id="goalForm">
+
+            <input
+                type="text"
+                id="goalInput"
+                placeholder="Enter your goal..."
+                maxlength="150"
+                required
+            >
+
+            <button type="submit" class="add-btn" id="saveButton">
+                Add Goal
+            </button>
+
+            <button
+                type="button"
+                class="edit-btn"
+                id="cancelButton"
+                onclick="cancelEdit()"
+                hidden
+            >
+                Cancel Edit
+            </button>
+
+        </form>
+
+        <p id="message" class="goal-message"></p>
+
+    </section>
+
+    <section>
+        <h2>📌 Your Goals</h2>
+
+        <div id="goalsList">
+            <p class="empty-message">Loading goals...</p>
+        </div>
+    </section>
+
+    <div style="text-align:center;">
+        <a href="/" class="back-home">🏠 Back to Home</a>
+    </div>
+
+</main>
+
+<script>
+
+    const goalForm = document.getElementById("goalForm");
+    const goalInput = document.getElementById("goalInput");
+    const goalsList = document.getElementById("goalsList");
+    const message = document.getElementById("message");
+
+    const saveButton = document.getElementById("saveButton");
+    const cancelButton = document.getElementById("cancelButton");
+    const formHeading = document.getElementById("formHeading");
+
+    let editingGoalId = null;
+
+    // Display messages
+    function showMessage(text, isError = false) {
+        message.textContent = text;
+        message.style.color = isError ? "#c62828" : "#218838";
+    }
+
+    // Load all goals
+    async function loadGoals() {
+        try {
+            const response = await fetch("/api/goals");
+
+            if (!response.ok) {
+                throw new Error("Could not load goals.");
+            }
+
+            const goals = await response.json();
+
+            displayGoals(goals);
+
+        } catch (error) {
+            goalsList.innerHTML =
+                '<p class="empty-message">Unable to load goals. Please refresh.</p>';
+
+            showMessage(error.message, true);
+        }
+    }
+
+    // Display goals
+    function displayGoals(goals) {
+
+        goalsList.innerHTML = "";
+
+        if (!goals.length) {
+            goalsList.innerHTML =
+                '<p class="empty-message">No goals added yet. Create your first goal!</p>';
+            return;
+        }
+
+        goals.forEach(goal => {
+
+            const progress = Math.max(
+                0,
+                Math.min(100, Number(goal.progress) || 0)
+            );
+
+            const card = document.createElement("div");
+            card.className = "goal-card";
+
+            const title = document.createElement("h3");
+            title.textContent = "🎯 " + goal.goal;
+
+            const info = document.createElement("div");
+            info.className = "goal-info";
+
+            const progressText = document.createElement("span");
+            progressText.textContent = "Progress: " + progress + "%";
+
+            const status = document.createElement("span");
+            status.textContent = progress === 100
+                ? "Completed 🎉"
+                : "In Progress";
+
+            info.append(progressText, status);
+
+            const track = document.createElement("div");
+            track.className = "progress-track";
+
+            const fill = document.createElement("div");
+            fill.className = "progress-fill";
+            fill.style.width = progress + "%";
+
+            track.appendChild(fill);
+
+            const actions = document.createElement("div");
+            actions.className = "goal-actions";
+
+            const increaseButton = document.createElement("button");
+            increaseButton.className = "progress-btn";
+            increaseButton.textContent = "+10% Progress";
+            increaseButton.disabled = progress >= 100;
+
+            increaseButton.onclick = () => {
+                updateProgress(goal.id, progress + 10);
+            };
+
+            const decreaseButton = document.createElement("button");
+            decreaseButton.className = "progress-btn";
+            decreaseButton.textContent = "-10% Progress";
+            decreaseButton.disabled = progress <= 0;
+
+            decreaseButton.onclick = () => {
+                updateProgress(goal.id, progress - 10);
+            };
+
+            const editButton = document.createElement("button");
+            editButton.className = "edit-btn";
+            editButton.textContent = "✏️ Edit";
+
+            editButton.onclick = () => {
+                editGoal(goal);
+            };
+
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "delete-btn";
+            deleteButton.textContent = "🗑 Delete";
+
+            deleteButton.onclick = () => {
+                deleteGoal(goal.id);
+            };
+
+            actions.append(
+                increaseButton,
+                decreaseButton,
+                editButton,
+                deleteButton
+            );
+
+            card.append(title, info, track, actions);
+
+            goalsList.appendChild(card);
+        });
+    }
+
+    // Add or edit goal
+    goalForm.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const goalName = goalInput.value.trim();
+
+        if (!goalName) {
+            showMessage("Please enter a goal.", true);
+            return;
+        }
+
+        const isEditing = editingGoalId !== null;
+
+        const url = isEditing
+            ? `/api/goals/${editingGoalId}`
+            : "/api/goals";
+
+        const method = isEditing ? "PUT" : "POST";
+
+        saveButton.disabled = true;
+
+        try {
+
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    "Content-Type": "application/json","X-CSRFToken":document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify({
+                    goal: goalName
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Something went wrong.");
+            }
+
+            showMessage(result.message);
+
+            goalForm.reset();
+            cancelEdit();
+
+            await loadGoals();
+
+        } catch (error) {
+            showMessage(error.message, true);
+        } finally {
+            saveButton.disabled = false;
+        }
+    });
+
+    // Edit goal
+    function editGoal(goal) {
+
+        editingGoalId = goal.id;
+
+        goalInput.value = goal.goal;
+
+        formHeading.textContent = "✏️ Edit Goal";
+        saveButton.textContent = "Update Goal";
+        cancelButton.hidden = false;
+
+        goalInput.focus();
+
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+    }
+
+    // Cancel editing
+    function cancelEdit() {
+
+        editingGoalId = null;
+
+        goalForm.reset();
+
+        formHeading.textContent = "➕ Add New Goal";
+        saveButton.textContent = "Add Goal";
+
+        cancelButton.hidden = true;
+    }
+
+    // Update progress
+    async function updateProgress(id, progress) {
+
+        try {
+
+            const response = await fetch(`/api/goals/${id}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json","X-CSRFToken":"{{csrf_token()}}"
+                },
+                body: JSON.stringify({
+                    progress: progress
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Could not update progress.");
+            }
+
+            showMessage("Progress updated successfully!");
+
+            await loadGoals();
+
+        } catch (error) {
+            showMessage(error.message, true);
+        }
+    }
+
+    // Delete goal
+    async function deleteGoal(id) {
+
+        if (!confirm("Are you sure you want to delete this goal?")) {
+            return;
+        }
+
+        try {
+
+            const response = await fetch(`/api/goals/${id}`, {
+                method: "DELETE"
+                 headers: {
+                    "Content-Type": "application/json","X-CSRFToken":"{{csrf_token()}}"
+                },
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Could not delete goal.");
+            }
+
+            showMessage(result.message);
+
+            await loadGoals();
+
+        } catch (error) {
+            showMessage(error.message, true);
+        }
+    }
+
+    // Initial load
+    loadGoals();
+
+</script>
+<script src="{{ url_for('static', filename='usage-tracker.js') }}"></script>
+</body>
+</html>
