@@ -1,0 +1,963 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>AI Assistant | SmartLife Hub</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f6fc;
+            color: #252b45;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .assistant-container {
+            max-width: 1250px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .assistant-heading {
+            margin-bottom: 25px;
+        }
+
+        .assistant-heading h1 {
+            color: #5141a5;
+            margin-bottom: 8px;
+        }
+
+        .history-info {
+            color: #777;
+            font-size: 13px;
+        }
+
+        /* Main layout */
+
+        .assistant-layout {
+            display: grid;
+            grid-template-columns: 290px minmax(0, 1fr);
+            gap: 22px;
+            align-items: start;
+        }
+
+        /* Sidebar */
+
+        .assistant-sidebar {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 18px #0000000c;
+        }
+
+        .sidebar-title {
+            font-size: 19px;
+            margin: 0 0 15px;
+        }
+
+        .sidebar-actions {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 22px;
+        }
+
+        .sidebar-actions button {
+            flex: 1;
+            padding: 10px 7px;
+            border: none;
+            border-radius: 9px;
+            background: #6855c7;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .sidebar-actions button:hover {
+            background: #5141a5;
+        }
+
+        .saved-conversations h3 {
+            font-size: 17px;
+        }
+
+        #searchChats {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ddd;
+            border-radius: 9px;
+            outline: none;
+            margin: 8px 0 12px;
+        }
+
+        #savedChatsList {
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .chat-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 9px;
+        }
+
+        .saved-chat-button {
+            flex: 1;
+            min-width: 0;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #f0edff;
+            color: #403477;
+            text-align: left;
+            overflow-wrap: anywhere;
+            cursor: pointer;
+        }
+
+        .small-action {
+            border: none;
+            background: #f1eff9;
+            border-radius: 7px;
+            padding: 8px;
+            cursor: pointer;
+        }
+
+        .empty-history {
+            color: #888;
+            font-size: 13px;
+        }
+
+        /* Chat section */
+
+        .assistant-main {
+            background: white;
+            padding: 22px;
+            border-radius: 16px;
+            box-shadow: 0 4px 18px #0000000c;
+            min-width: 0;
+        }
+
+        .assistant-main h2 {
+            color: #5141a5;
+            margin-top: 0;
+        }
+
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            margin: 18px 0;
+        }
+
+        .suggestions button {
+            padding: 9px 13px;
+            border: 1px solid #ded8f8;
+            border-radius: 20px;
+            background: #f7f5ff;
+            color: #5141a5;
+            cursor: pointer;
+        }
+
+        .suggestions button:hover {
+            background: #e9e3ff;
+        }
+
+        .chat-box {
+            background: #fafaff;
+            border: 1px solid #eeeaf9;
+            border-radius: 13px;
+            padding: 18px;
+            min-height: 350px;
+            max-height: 470px;
+            overflow-y: auto;
+            margin: 20px 0;
+        }
+
+        .message {
+            padding: 13px 16px;
+            border-radius: 13px;
+            margin: 12px 0;
+            max-width: 85%;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            line-height: 1.6;
+        }
+
+        .user-message {
+            background: #e9e3ff;
+            margin-left: auto;
+            color: #35276f;
+        }
+
+        .ai-message {
+            background: #eef1f8;
+            margin-right: auto;
+            color: #30374c;
+        }
+
+        /* Input */
+
+        .chat-form {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+        }
+
+        .chat-form textarea {
+            flex: 1;
+            min-width: 0;
+            padding: 14px;
+            border: 1px solid #ddd;
+            border-radius: 11px;
+            resize: vertical;
+            font: inherit;
+            outline: none;
+        }
+
+        .chat-form textarea:focus {
+            border-color: #7664d5;
+        }
+
+        .chat-form button {
+            padding: 12px 23px;
+            background: #6855c7;
+            color: white;
+            border: none;
+            border-radius: 11px;
+            cursor: pointer;
+        }
+
+        .chat-form button:hover {
+            background: #5141a5;
+        }
+
+        .chat-form button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #status {
+            color: #777;
+            font-size: 13px;
+        }
+
+        /* Mobile layout */
+
+        @media (max-width: 750px) {
+            .assistant-container {
+                padding: 12px;
+                margin: 15px auto;
+            }
+
+            .assistant-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .assistant-main {
+                order: 1;
+                padding: 15px;
+            }
+
+            .assistant-sidebar {
+                order: 2;
+            }
+
+            .chat-box {
+                min-height: 300px;
+            }
+
+            .chat-form {
+                flex-direction: column;
+            }
+
+            .chat-form button {
+                width: 100%;
+            }
+
+            .message {
+                max-width: 95%;
+            }
+        }
+        /* AI Markdown Formatting */
+
+        .ai-message h1,
+        .ai-message h2,
+        .ai-message h3 {
+            color: #5141a5;
+            margin: 18px 0 10px;
+            line-height: 1.4;
+        }
+
+        .ai-message p {
+            margin: 10px 0;
+            line-height: 1.8;
+        }
+
+        .ai-message strong {
+             color: #403477;
+            font-weight: 700;
+        }
+
+        .ai-message ul,
+        .ai-message ol {
+            padding-left: 25px;
+            margin: 12px 0;
+        }
+
+        .ai-message li {
+            margin: 7px 0;
+            line-height: 1.7;
+        }
+
+        .ai-message pre {
+            background: #252b45;
+            color: white;
+            padding: 16px;
+            border-radius: 10px;
+            overflow-x: auto;
+            margin: 12px 0;
+        }
+
+        .ai-message pre code {
+            background: transparent;
+            color: white;
+            padding: 0;
+        }
+
+        .ai-message code {
+            background: #e9e3ff;
+            color: #5141a5;
+            padding: 3px 6px;
+            border-radius: 5px;
+        }
+
+        .ai-message blockquote {
+            border-left: 4px solid #6855c7;
+            padding-left: 14px;
+            color: #666;
+            margin: 12px 0;
+        }
+
+        .ai-message a {
+            color: #5141a5;
+            overflow-wrap: anywhere;
+        }
+
+        .ai-message hr {
+            border: 0;
+            border-top: 1px solid #ddd;
+            margin: 15px 0;
+        }
+        .copy-code-btn {
+            display: block;
+            margin-left: auto;
+            margin-bottom: 10px;
+            padding: 7px 12px;
+            background: #6855c7;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .copy-code-btn:hover {
+            background: #5141a5;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="logo">💜 SmartLife Hub</div>
+
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/study-planner">Study Planner</a>
+        <a href="/notes">Notes</a>
+        <a href="/quiz">Quiz</a>
+        <a href="/todo">To-Do</a>
+    </div>
+</nav>
+
+<main class="assistant-container">
+
+    <div class="assistant-heading">
+        <h1>🤖 SmartLife AI Assistant</h1>
+
+        <p>Ask questions, learn new things and get help with everyday tasks.</p>
+
+        <p class="history-info">
+            💾 Your chat history is saved automatically in this browser.
+        </p>
+    </div>
+
+    <div class="assistant-layout">
+
+        <!-- LEFT SIDEBAR -->
+
+        <aside class="assistant-sidebar">
+
+            <h3 class="sidebar-title">💬 Chat History</h3>
+
+            <div class="sidebar-actions">
+
+                <button type="button" onclick="newChat()">
+                    ➕ New Chat
+                </button>
+
+                <button type="button" onclick="clearChat()">
+                    🗑 Clear Chat
+                </button>
+
+            </div>
+
+            <div class="saved-conversations">
+
+                <h3>📂 Saved Conversations</h3>
+
+                <input
+                    type="text"
+                    id="searchChats"
+                    placeholder="🔍 Search conversations..."
+                    oninput="renderSavedChats()"
+                >
+
+                <div id="savedChatsList">
+                    <p class="empty-history">
+                        No saved conversations yet.
+                    </p>
+                </div>
+
+            </div>
+
+        </aside>
+
+        <!-- MAIN CHAT SECTION -->
+
+        <section class="assistant-main">
+
+            <h2>✨ Your AI Chat</h2>
+
+            <p>What would you like to learn today?</p>
+
+            <div class="suggestions">
+
+                <button type="button"
+                    onclick="useSuggestion('Explain Python in simple English')">
+                    🐍 Explain Python
+                </button>
+
+                <button type="button"
+                    onclick="useSuggestion('Create a 7-day study plan')">
+                    📚 Study Plan
+                </button>
+
+                <button type="button"
+                    onclick="useSuggestion('Write a professional email for an internship')">
+                    ✉️ Write Email
+                </button>
+
+                <button type="button"
+                    onclick="useSuggestion('Explain artificial intelligence with examples')">
+                    🤖 Learn AI
+                </button>
+
+            </div>
+
+            <div class="chat-box" id="chatBox" aria-live="polite"></div>
+
+            <form class="chat-form" id="chatForm">
+
+                <textarea
+                    id="userMessage"
+                    placeholder="Type your question here..."
+                    rows="2"
+                    required
+                ></textarea>
+
+                <button type="submit" id="sendButton">
+                    Send ➤
+                </button>
+
+            </form>
+
+            <p id="status"></p>
+
+        </section>
+
+    </div>
+
+</main>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+<script>
+
+    const chatForm = document.getElementById("chatForm");
+    const userMessage = document.getElementById("userMessage");
+    const chatBox = document.getElementById("chatBox");
+    const sendButton = document.getElementById("sendButton");
+    const statusText = document.getElementById("status");
+
+    const HISTORY_KEY = "smartlife_ai_chat_history";
+    const SAVED_KEY = "smartlife_saved_chats";
+
+    let chatHistory = [];
+
+    // Get saved conversations safely
+
+    function getSavedChats() {
+        try {
+            const chats = JSON.parse(
+                localStorage.getItem(SAVED_KEY) || "[]"
+            );
+
+            return Array.isArray(chats) ? chats : [];
+
+        } catch (error) {
+            return [];
+        }
+    }
+
+    // Save current chat
+
+    function saveHistory() {
+        try {
+            localStorage.setItem(
+                HISTORY_KEY,
+                JSON.stringify(chatHistory)
+            );
+
+        } catch (error) {
+            statusText.textContent =
+                "Unable to save chat history in this browser.";
+        }
+    }
+
+    // Display message
+    function displayMessage(message, type) {
+
+        const div = document.createElement("div");
+
+        div.className = "message " + type;
+
+        if (type === "ai-message") {
+            div.innerHTML = DOMPurify.sanitize(
+                marked.parse(message || "")
+            );
+        } else {
+            div.textContent = message;
+        }
+
+        chatBox.appendChild(div);
+
+        // Add Copy buttons to AI code blocks
+        if (type === "ai-message") {
+           div.querySelectorAll("pre").forEach((block) => {
+
+                const copyButton = document.createElement("button");
+
+                copyButton.textContent = "📋 Copy Code";
+                copyButton.className = "copy-code-btn";
+                copyButton.type = "button";
+
+                copyButton.addEventListener("click", async () => {
+                    const code = block.querySelector("code");
+
+                    if (!code) return;
+
+                    try {
+                        await navigator.clipboard.writeText(code.innerText);
+                        copyButton.textContent = "✅ Copied!";
+
+                        setTimeout(() => {
+                            copyButton.textContent = "📋 Copy Code";
+                        }, 2000);
+
+                    } catch (error) {
+                        copyButton.textContent = "Copy failed!";
+                    }
+                });
+
+                block.prepend(copyButton);
+            });
+        }
+
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+
+    // Add message
+
+    function addMessage(message, type) {
+
+        chatHistory.push({
+            text: message,
+            type: type
+        });
+
+        displayMessage(message, type);
+        saveHistory();
+    }
+
+    // Load chat history
+
+    function loadHistory() {
+
+        try {
+            const savedHistory = localStorage.getItem(HISTORY_KEY);
+
+            chatHistory = savedHistory
+                ? JSON.parse(savedHistory)
+                : [];
+
+            if (!Array.isArray(chatHistory)) {
+                chatHistory = [];
+            }
+
+        } catch (error) {
+            chatHistory = [];
+        }
+
+        if (chatHistory.length === 0) {
+
+            chatHistory.push({
+                text: "Hello! 👋 Welcome to SmartLife AI Assistant.\nHow can I help you today?",
+                type: "ai-message"
+            });
+
+            saveHistory();
+        }
+
+        chatBox.innerHTML = "";
+
+        chatHistory.forEach(item => {
+            displayMessage(item.text, item.type);
+        });
+    }
+
+    // Start new chat
+
+    function newChat() {
+
+        const userMessages = chatHistory.filter(
+            item => item.type === "user-message"
+        );
+
+        if (userMessages.length > 0) {
+
+            const savedChats = getSavedChats();
+
+            const title = userMessages[0].text
+                .slice(0, 40);
+
+            savedChats.push({
+                title: title,
+                date: new Date().toLocaleString(),
+                messages: [...chatHistory]
+            });
+
+            localStorage.setItem(
+                SAVED_KEY,
+                JSON.stringify(savedChats)
+            );
+        }
+
+        chatHistory = [];
+
+        localStorage.removeItem(HISTORY_KEY);
+
+        loadHistory();
+
+        renderSavedChats();
+
+        statusText.textContent = "Started a new chat.";
+    }
+
+    // Clear current chat
+
+    function clearChat() {
+
+        if (!confirm("Are you sure you want to clear the current chat?")) {
+            return;
+        }
+
+        chatHistory = [];
+
+        localStorage.removeItem(HISTORY_KEY);
+
+        loadHistory();
+
+        statusText.textContent = "Current chat cleared.";
+    }
+
+    // Render saved conversations
+
+    function renderSavedChats() {
+
+        const savedChatsList =
+            document.getElementById("savedChatsList");
+
+        const searchText =
+            document.getElementById("searchChats")
+                .value.toLowerCase().trim();
+
+        const savedChats = getSavedChats();
+
+        savedChatsList.innerHTML = "";
+
+        const filteredChats = savedChats
+            .map((chat, index) => ({ chat, index }))
+            .filter(item =>
+                (item.chat.title ||
+                    "Conversation " + (item.index + 1))
+                    .toLowerCase()
+                    .includes(searchText)
+            );
+
+        if (filteredChats.length === 0) {
+
+            savedChatsList.innerHTML =
+                '<p class="empty-history">No matching conversations.</p>';
+
+            return;
+        }
+
+        filteredChats.forEach(({ chat, index }) => {
+
+            const row = document.createElement("div");
+            row.className = "chat-row";
+
+            const button = document.createElement("button");
+
+            button.type = "button";
+            button.className = "saved-chat-button";
+
+            button.textContent =
+                "📄 " +
+                (chat.title || "Conversation " + (index + 1)) +
+                " — " + chat.date;
+
+            button.addEventListener("click", function() {
+                openSavedChat(index);
+            });
+
+            const renameButton = document.createElement("button");
+
+            renameButton.type = "button";
+            renameButton.className = "small-action";
+            renameButton.textContent = "✏️";
+            renameButton.title = "Rename conversation";
+
+            renameButton.addEventListener("click", function() {
+                renameSavedChat(index);
+            });
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.type = "button";
+            deleteButton.className = "small-action";
+            deleteButton.textContent = "🗑️";
+            deleteButton.title = "Delete conversation";
+
+            deleteButton.addEventListener("click", function() {
+                deleteSavedChat(index);
+            });
+
+            row.appendChild(button);
+            row.appendChild(renameButton);
+            row.appendChild(deleteButton);
+
+            savedChatsList.appendChild(row);
+        });
+    }
+
+    // Open saved chat
+
+    function openSavedChat(index) {
+
+        const savedChats = getSavedChats();
+
+        const selectedChat = savedChats[index];
+
+        if (!selectedChat ||
+            !Array.isArray(selectedChat.messages)) {
+            return;
+        }
+
+        chatHistory = [...selectedChat.messages];
+
+        chatBox.innerHTML = "";
+
+        chatHistory.forEach(item => {
+            displayMessage(item.text, item.type);
+        });
+
+        saveHistory();
+
+        statusText.textContent = "Conversation opened.";
+    }
+
+    // Delete saved chat
+
+    function deleteSavedChat(index) {
+
+        if (!confirm("Delete this saved conversation?")) {
+            return;
+        }
+
+        const savedChats = getSavedChats();
+
+        savedChats.splice(index, 1);
+
+        localStorage.setItem(
+            SAVED_KEY,
+            JSON.stringify(savedChats)
+        );
+
+        renderSavedChats();
+    }
+
+    // Rename saved chat
+
+    function renameSavedChat(index) {
+
+        const savedChats = getSavedChats();
+
+        if (!savedChats[index]) {
+            return;
+        }
+
+        const oldTitle =
+            savedChats[index].title ||
+            "Conversation " + (index + 1);
+
+        const newTitle = prompt(
+            "Enter a new conversation name:",
+            oldTitle
+        );
+
+        if (!newTitle || !newTitle.trim()) {
+            return;
+        }
+
+        savedChats[index].title = newTitle.trim();
+
+        localStorage.setItem(
+            SAVED_KEY,
+            JSON.stringify(savedChats)
+        );
+
+        renderSavedChats();
+    }
+
+    // Suggestions
+
+    function useSuggestion(text) {
+
+        userMessage.value = text;
+
+        userMessage.focus();
+    }
+
+    // Send message to AI
+
+    chatForm.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const message = userMessage.value.trim();
+
+        if (!message || sendButton.disabled) {
+            return;
+        }
+
+        addMessage(message, "user-message");
+
+        userMessage.value = "";
+
+        sendButton.disabled = true;
+
+        statusText.textContent = "🤖 AI is thinking...";
+
+        try {
+
+            const csrfToken = document.querySelector(
+                'meta[name="csrf-token"]'
+            )?.getAttribute("content");
+
+            const response = await fetch("/api/assistant", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken || ""
+                },
+
+                body: JSON.stringify({
+                    message: message
+                })
+
+            });
+
+            const responseText = await response.text();
+
+            let data;
+
+            try {
+                data = JSON.parse(responseText);
+            } catch (error) {
+                data = { reply: responseText };
+            }
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || data.message || "Something went wrong."
+                );
+            }
+
+            const aiReply = data.response || data.answer || data.reply;
+
+            if (!aiReply) {
+                throw new Error("AI returned an empty response.");
+            }
+
+            addMessage(aiReply, "ai-message");
+
+        } catch (error) {
+
+            addMessage(
+                "Sorry! " + error.message,
+                "ai-message"
+            );
+
+        } finally {
+
+            sendButton.disabled = false;
+            statusText.textContent = "";
+            userMessage.focus();
+
+        }
+
+    });
+
+    // Initialize page
+
+    loadHistory();
+    renderSavedChats();
+
+</script>
+<script src="{{ url_for('static', filename='usage-tracker.js') }}"></script>
+</body>
+</html>
