@@ -26,7 +26,7 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 ai_client = genai.Client(
     api_key=GEMINI_API_KEY
 ) if GEMINI_API_KEY else None
- BASE_DIR=os.path.abspath(os.path.dirname(__file__))
+BASE_DIR=os.path.abspath(os.path.dirname(__file__))
 
 app = Flask(
     __name__,
