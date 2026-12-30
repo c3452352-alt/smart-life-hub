@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List | SmartLife Hub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <style>
+        .todo-container {
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 25px;
+        }
+
+        .todo-form {
+            display: grid;
+            gap: 12px;
+            margin: 25px 0;
+        }
+
+        .todo-form input {
+            padding: 13px;
+            border: 1px solid #ddd;
+            border-radius: 9px;
+            font-size: 15px;
+        }
+
+        .todo-item {
+            background: white;
+            padding: 18px;
+            margin: 12px 0;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000012;
+        }
+
+        .todo-item.completed {
+            opacity: 0.65;
+        }
+
+        .todo-item.completed h3 {
+            text-decoration: line-through;
+        }
+
+        .todo-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .todo-actions button,
+        .todo-form button {
+            padding: 9px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .todo-form button {
+            background: #6c4acb;
+            color: white;
+        }
+
+        .complete-button {
+            background: #e2f8e9;
+            color: #16783a;
+        }
+
+        .edit-button {
+            background: #eee8ff;
+            color: #5935a5;
+        }
+
+        .delete-button {
+            background: #ffe2e2;
+            color: #b42318;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="logo">💜 SmartLife Hub</div>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/study-planner">Study Planner</a>
+        <a href="/notes">Notes</a>
+        <a href="/quiz">Quiz</a>
+    </div>
+</nav>
+
+<main class="todo-container">
+    <h1>✅ My To-Do List</h1>
+    <p>Organize your daily tasks and stay productive.</p>
+
+    <form class="todo-form" id="todoForm">
+        <input type="text" id="taskTitle"
+               placeholder="Enter your task..." required>
+
+        <input type="date" id="taskDate" required>
+
+        <button type="submit" id="saveButton">Add Task</button>
+        <button type="button" id="cancelButton" hidden>Cancel Edit</button>
+    </form>
+
+    <h2>Your Tasks</h2>
+    <p id="taskCount"></p>
+    <div id="todoList">Loading tasks...</div>
+</main>
+
+<script>
+    const form = document.getElementById("todoForm");
+    const titleInput = document.getElementById("taskTitle");
+    const dateInput = document.getElementById("taskDate");
+    const todoList = document.getElementById("todoList");
+    const saveButton = document.getElementById("saveButton");
+    const cancelButton = document.getElementById("cancelButton");
+    const taskCount = document.getElementById("taskCount");
+
+    let editingId = null;
+
+    async function loadTasks() {
+        const response = await fetch("/api/todos");
+        const tasks = await response.json();
+
+        todoList.innerHTML = "";
+
+        const completed = tasks.filter(task => task.completed).length;
+        taskCount.textContent =
+            `${completed} completed out of ${tasks.length} tasks`;
+
+        if (tasks.length === 0) {
+            todoList.textContent = "No tasks yet. Add your first task!";
+            return;
+        }
+
+        tasks.forEach(task => {
+            const card = document.createElement("div");
+            card.className = "todo-item";
+
+            if (task.completed) {
+                card.classList.add("completed");
+            }
+
+            const title = document.createElement("h3");
+            title.textContent = task.title;
+
+            const date = document.createElement("p");
+            date.textContent = "Deadline: " + task.due_date;
+
+            const actions = document.createElement("div");
+            actions.className = "todo-actions";
+
+            const completeButton = document.createElement("button");
+            completeButton.textContent = task.completed
+                ? "Mark Pending" : "Complete";
+            completeButton.className = "complete-button";
+            completeButton.onclick = () => toggleTask(task);
+
+            const editButton = document.createElement("button");
+            editButton.textContent = "Edit";
+            editButton.className = "edit-button";
+            editButton.onclick = () => editTask(task);
+
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "Delete";
+            deleteButton.className = "delete-button";
+            deleteButton.onclick = () => deleteTask(task.id);
+
+            actions.append(completeButton, editButton, deleteButton);
+            card.append(title, date, actions);
+            todoList.appendChild(card);
+        });
+    }
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const task = {
+            title: titleInput.value.trim(),
+            due_date: dateInput.value
+        };
+
+        if (!task.title || !task.due_date) return;
+
+        const url = editingId === null
+            ? "/api/todos"
+            : `/api/todos/${editingId}`;
+
+        const method = editingId === null ? "POST" : "PUT";
+
+        const response = await fetch(url, {
+            method: method,
+            headers: {"Content-Type": "application/json","X-CSRFToken":"{{csrf_token()}}"},
+            body: JSON.stringify(task)
+        });
+
+        if (!response.ok) {
+            alert("Could not save task. Please try again.");
+            return;
+        }
+
+        resetForm();
+        loadTasks();
+    });
+
+    async function toggleTask(task) {
+        const response = await fetch(`/api/todos/${task.id}`, {
+            method: "PUT",
+            headers: {"Content-Type": "application/json","X-CSRFToken":"{{csrf_token()}}"},
+            body: JSON.stringify({
+                completed: !task.completed
+            })
+        });
+
+        if (response.ok) loadTasks();
+        else alert("Could not update task.");
+    }
+
+    function editTask(task) {
+        editingId = task.id;
+        titleInput.value = task.title;
+        dateInput.value = task.due_date;
+        saveButton.textContent = "Update Task";
+        cancelButton.hidden = false;
+        titleInput.focus();
+    }
+
+    async function deleteTask(id) {
+        if (!confirm("Are you sure you want to delete this task?")) return;
+
+        const response = await fetch(`/api/todos/${id}`, {
+            method: "DELETE",
+            headers:{"X-CSRFToken":"{{csrf_token()}}"}
+        });
+
+        if (response.ok) loadTasks();
+        else alert("Could not delete task.");
+    }
+
+    function resetForm() {
+        form.reset();
+        editingId = null;
+        saveButton.textContent = "Add Task";
+        cancelButton.hidden = true;
+    }
+
+    cancelButton.addEventListener("click", resetForm);
+
+    loadTasks();
+</script>
+<script src="{{ url_for('static', filename='usage-tracker.js') }}"></script>
+</body>
+</html>
