@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Career Opportunities | SmartLife Hub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .page-container {
+            max-width: 1100px;
+            margin: 45px auto;
+            padding: 20px;
+        }
+
+        .page-heading {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .opportunity-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 22px;
+        }
+
+        .opportunity-card {
+            background: white;
+            padding: 25px;
+            border-radius: 18px;
+            border: 1px solid #e9e4ff;
+            box-shadow: 0 5px 20px #0000000d;
+        }
+
+        .opportunity-card .icon {
+            font-size: 38px;
+        }
+
+        .opportunity-card h3 {
+            margin: 12px 0;
+        }
+
+        .opportunity-card p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .opportunity-card a, .back-button {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 11px 17px;
+            background: #6c4acb;
+            color: white;
+            text-decoration: none;
+            border-radius: 9px;
+        }
+
+        .back-button {
+            background: #333;
+        }
+
+        .note {
+            margin-top: 30px;
+            padding: 16px;
+            background: #f3f0ff;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="logo">💜 SmartLife Hub</div>
+    <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="/study-planner">Education</a>
+        <a href="/assistant">AI Assistant</a>
+        <a href="/productivity-manager">Productivity</a>
+        <a href="/everyday-tools">Tools</a>
+    </div>
+</nav>
+
+<main class="page-container">
+
+    <div class="page-heading">
+        <h1>💼 Career Opportunities</h1>
+        <p>Explore opportunities to learn, grow and build your career.</p>
+    </div>
+
+    <div class="opportunity-grid">
+
+        <div class="opportunity-card">
+            <div class="icon">🚀</div>
+            <h3>Internships</h3>
+            <p>Find internships to gain practical experience and improve your skills.</p>
+            <a href="https://internship.aicte-india.org/" target="_blank" rel="noopener noreferrer">
+                Explore Internships →
+            </a>
+        </div>
+
+        <div class="opportunity-card">
+            <div class="icon">💻</div>
+            <h3>Jobs</h3>
+            <p>Explore job opportunities and discover career options for students and freshers.</p>
+            <a href="https://www.ncs.gov.in/" target="_blank" rel="noopener noreferrer">
+                Explore Jobs →
+            </a>
+        </div>
+
+        <div class="opportunity-card">
+            <div class="icon">🏆</div>
+            <h3>Scholarships</h3>
+            <p>Find scholarship information and financial support opportunities for students.</p>
+            <a href="https://scholarships.gov.in/" target="_blank" rel="noopener noreferrer">
+                Find Scholarships →
+            </a>
+        </div>
+
+        <div class="opportunity-card">
+            <div class="icon">🎯</div>
+            <h3>Hackathons</h3>
+            <p>Participate in coding competitions, innovation challenges and team projects.</p>
+            <a href="https://devpost.com/hackathons" target="_blank" rel="noopener noreferrer">
+                Explore Hackathons →
+            </a>
+        </div>
+
+        <div class="opportunity-card">
+            <div class="icon">📚</div>
+            <h3>Online Courses</h3>
+            <p>Learn new skills through online courses and improve your professional profile.</p>
+            <a href="https://swayam.gov.in/" target="_blank" rel="noopener noreferrer">
+                Explore Courses →
+            </a>
+        </div>
+
+        <div class="opportunity-card">
+            <div class="icon">🌟</div>
+            <h3>Skill Development</h3>
+            <p>Discover learning resources to improve your technical and professional skills.</p>
+            <a href="https://www.skillindiadigital.gov.in/" target="_blank" rel="noopener noreferrer">
+                Develop Skills →
+            </a>
+        </div>
+
+    </div>
+
+    <div class="note">
+        <strong>📌 Important:</strong>
+        Always check eligibility, deadlines and authenticity on the official website before applying.
+    </div>
+
+    <div style="text-align:center; margin-top:30px;">
+        <a href="/" class="back-button">← Back to Home</a>
+    </div>
+
+</main>
+<script src="{{ url_for('static', filename='usage-tracker.js') }}"></script>
+</body>
+</html>
