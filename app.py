@@ -163,24 +163,44 @@ def register():
     return render_template("register.html")
 
 
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
+
     if current_user.is_authenticated:
-        return redirect(url_for("home"))
+        if (current_user.role or "").strip().lower() == "admin":
+            return redirect(url_for("admin_dashboard"))
+        return redirect(url_for("student_dashboard"))
 
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
-        user = User.query.filter_by(email=email).first()
+        user = User.query.filter(
+            func.lower(User.email) == email
+        ).first()
 
-        if user and check_password_hash(user.password_hash, password):
-            login_user(user)
-            return redirect(url_for("home"))
+        if user:
+            try:
+                password_valid = check_password_hash(
+                    user.password_hash, password
+                )
+            except (ValueError, TypeError):
+                password_valid = False
 
-    flash("Invalid email or password.")
+            if password_valid:
+                login_user(user)
+
+                if (user.role or "").strip().lower() == "admin":
+                    flash("Admin login successful!", "success")
+                    return redirect(url_for("admin_dashboard"))
+
+                return redirect(url_for("student_dashboard"))
+
+        flash("Invalid email or password.", "error")
 
     return render_template("login.html")
+
 
 
 @app.route("/logout",methods=["POST"])
@@ -191,8 +211,13 @@ def logout():
     return redirect(url_for("login"))
 # ---------------- ADMIN ACCESS ----------------
 
+
 def admin_required():
-    return current_user.is_authenticated and current_user.role == "admin"
+    return (
+        current_user.is_authenticated
+        and (current_user.role or "").strip().lower() == "admin"
+    )
+
 
 
 
