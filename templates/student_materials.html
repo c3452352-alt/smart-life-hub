@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Study Materials | SmartLife Hub</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 25px;
+            font-family: Arial, sans-serif;
+            background: #f3f6fc;
+            color: #26334a;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .file-card {
+            background: white;
+            padding: 22px;
+            margin: 18px 0;
+            border-radius: 12px;
+            box-shadow: 0 4px 14px #00000010;
+        }
+
+        .btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 11px 17px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .status {
+            font-weight: bold;
+            margin: 12px 0;
+        }
+
+        .approved { color: #15803d; }
+        .pending { color: #d97706; }
+        .rejected { color: #dc2626; }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>Study Materials</h1>
+    <p>Request permission to access your study PDFs.</p>
+
+    <a href="/">Back to Home</a>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    {% for file in materials %}
+
+    <div class="file-card">
+
+        <h2>{{ file.name }}</h2>
+        <p><b>Subject:</b> {{ file.subject }}</p>
+        <p>{{ file.description or "No description available." }}</p>
+
+        {% if file.status == "approved" %}
+
+            <p class="status approved">Access Approved</p>
+            <p>You have permission to access this PDF.</p>
+            <a href="{{ url_for('view_study_pdf', file_id=file.id) }}"
+                target="_blank"
+                class="btn"
+                style="display:inline-block; text-decoration:none;">
+                View PDF
+            </a>
+
+        {% elif file.status == "pending" %}
+
+            <p class="status pending">Request Pending</p>
+
+        {% elif file.status == "rejected" %}
+
+            <p class="status rejected">Request Rejected</p>
+
+            <form method="POST"
+                  action="{{ url_for('request_file_access', file_id=file.id) }}">
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+                <button class="btn" type="submit">Request Again</button>
+            </form>
+
+        {% else %}
+
+            <p class="status">Access Not Requested</p>
+
+            <form method="POST"
+                  action="{{ url_for('request_file_access', file_id=file.id) }}">
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+                <button class="btn" type="submit">Request Access</button>
+            </form>
+
+        {% endif %}
+
+    </div>
+
+    {% else %}
+        <p>No study materials uploaded yet.</p>
+    {% endfor %}
+
+</div>
+<script src="{{ url_for('static', filename='usage-tracker.js') }}"></script>
+</body>
+</html>
