@@ -26,8 +26,13 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 ai_client = genai.Client(
     api_key=GEMINI_API_KEY
 ) if GEMINI_API_KEY else None
+ BASE_DIR=os.path.abspath(os.path.dirname(__file__))
 
-app = Flask(__name__)
+app = Flask(
+    __name__,
+    template_folder=os.path.join(BASE_DIR, "templates"),
+    static_folder=os.path.join(BASE_DIR, "static")
+)
 import os
 
 app.config["UPLOAD_FOLDER"] = os.path.join(
