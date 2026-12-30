@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Dashboard | SmartLife Hub</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .dashboard-container {
+            max-width: 1150px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .dashboard-header {
+            margin-bottom: 30px;
+        }
+
+        .dashboard-header h1 {
+            color: #30265f;
+            font-size: 32px;
+        }
+
+        .dashboard-card {
+            background: white;
+            padding: 25px;
+            border-radius: 18px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.06);
+        }
+
+        .dashboard-card h2 {
+            color: #30265f;
+            margin-bottom: 20px;
+        }
+
+        .total-time {
+            font-size: 30px;
+            font-weight: bold;
+            color: #7655d9;
+        }
+
+        .usage-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .usage-item {
+            background: #f5f2ff;
+            padding: 18px;
+            border-radius: 12px;
+        }
+
+        .usage-item h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .usage-item p {
+            font-size: 21px;
+            font-weight: bold;
+            color: #7655d9;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f5f2ff;
+            color: #30265f;
+        }
+
+        .status-safe {
+            color: green;
+            font-weight: bold;
+        }
+
+        .status-warning {
+            color: red;
+            font-weight: bold;
+        }
+
+        .empty-message {
+            color: #888;
+            text-align: center;
+            padding: 25px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <div class="dashboard-header">
+        <h1>My Student Dashboard 💜</h1>
+        <p>Track your learning performance and website usage.</p>
+    </div>
+
+    <!-- WEBSITE USAGE -->
+
+    <div class="dashboard-card">
+
+        <h2>⏱ Website Usage</h2>
+
+        <p>Total Website Usage</p>
+
+        <div class="total-time">
+            {{ (total_usage_seconds // 3600) }}h
+            {{ ((total_usage_seconds % 3600) // 60) }}m
+        </div>
+
+        <h3 style="margin:25px 0 15px;">
+            Section-wise Usage
+        </h3>
+
+        <div class="usage-grid">
+
+            {% for page, seconds in usage_summary.items() %}
+
+            <div class="usage-item">
+                <h3>{{ page }}</h3>
+
+                <p>
+                    {{ seconds // 60 }}m
+                    {{ seconds % 60 }}s
+                </p>
+            </div>
+
+            {% else %}
+
+            <p class="empty-message">
+                No website usage data available yet.
+            </p>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+
+    <!-- QUIZ RESULTS -->
+
+    <div class="dashboard-card">
+
+        <h2>📝 My Quiz Results</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Quiz</th>
+                        <th>Topic</th>
+                        <th>Score</th>
+                        <th>Percentage</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for result in quiz_results %}
+
+                    <tr>
+
+                        <td>{{ result.quiz_title }}</td>
+
+                        <td>{{ result.topic }}</td>
+
+                        <td>
+                            {{ result.score }}/{{ result.total }}
+                        </td>
+
+                        <td>
+                            {{ result.percentage }}%
+                        </td>
+
+                        <td>
+                            {{ result.date.strftime('%d %b %Y') if result.date else 'N/A' }}
+                        </td>
+
+                        <td>
+                            {% if result.cheating %}
+                                <span class="status-warning">
+                                    Cheating Detected
+                                </span>
+                            {% else %}
+                                <span class="status-safe">
+                                    Clean
+                                </span>
+                            {% endif %}
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="6" class="empty-message">
+                            No quiz results available yet.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- RECENT ACTIVITY -->
+
+    <div class="dashboard-card">
+
+        <h2>🕒 Recent Website Activity</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Section</th>
+                        <th>Time Spent</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for activity in recent_usage %}
+
+                    <tr>
+                        <td>{{ activity.page_name }}</td>
+
+                        <td>
+                            {{ activity.duration_seconds // 60 }}m
+                            {{ activity.duration_seconds % 60 }}s
+                        </td>
+
+                        <td>
+                            {{ activity.created_at.strftime('%d %b %Y, %I:%M %p') }}
+                        </td>
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="3" class="empty-message">
+                            No recent activity available.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<script src="{{ url_for('static', filename='usage-tracker.js') }}"></script>
+</body>
+</html>
