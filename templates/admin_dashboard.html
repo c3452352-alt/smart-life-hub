@@ -317,20 +317,7 @@
                           Reject
                         </button>
                     </form>
-                    <form method="POST"
-                         action="{{ url_for('grant_global_access', user_id=student.id) }}">
-                        <input type="hidden" name="csrf_token"
-                            value="{{ csrf_token() }}">
-                        <button type="submit">Grant All PDF Access</button>
-                    </form>
-
-                    <form method="POST"
-                         action="{{ url_for('revoke_global_access', user_id=student.id) }}">
-                        <input type="hidden" name="csrf_token"
-                              value="{{ csrf_token() }}">
-                        <button type="submit">Revoke All PDF Access</button>
-                    </form>
-                </td>
+             </td>
                 <td>{{ item.date.strftime('%d-%m-%Y') }}</td>
             </tr>
             {% else %}
